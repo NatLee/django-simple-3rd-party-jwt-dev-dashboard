@@ -1,4 +1,4 @@
-"""The README's setup snippets must work when copied into a new Django project."""
+"""The setup snippets in the README and docs/ must work when copied into a new Django project."""
 import importlib.util
 import os
 import re
@@ -13,21 +13,27 @@ from django.contrib import admin
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import path, reverse
 
-README = Path(__file__).resolve().parent.parent / "README.md"
+ROOT = Path(__file__).resolve().parent.parent
+# The README comes first: it holds the quick start, docs/ holds the details.
+DOCUMENTS = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
 DOCS_INSTALLED = importlib.util.find_spec("drf_yasg") is not None
 
 
-def readme_python_block(marker):
-    text = README.read_text(encoding="utf-8")
+def documentation_text():
+    return "\n".join(page.read_text(encoding="utf-8") for page in DOCUMENTS)
+
+
+def python_block(marker):
+    text = documentation_text()
     for block in re.findall(r"```python\n(.*?)```", text, re.S):
         if marker in block:
             return textwrap.dedent(block)
-    raise AssertionError(f"no ```python block containing {marker!r} in README.md")
+    raise AssertionError(f"no ```python block containing {marker!r} in README.md or docs/*.md")
 
 
 def quick_start_settings():
     namespace = {"INSTALLED_APPS": []}
-    exec(readme_python_block("INSTALLED_APPS +="), namespace)
+    exec(python_block("INSTALLED_APPS +="), namespace)
     return namespace
 
 
@@ -55,19 +61,19 @@ class ReadmeSnippetTests(SimpleTestCase):
 
     def test_settings_snippet_no_longer_relaxes_security_headers(self):
         # The dashboard pages send what Sign in with Google needs; the project keeps Django's defaults.
-        self.assertNotIn("SECURE_", readme_python_block("INSTALLED_APPS +="))
+        self.assertNotIn("SECURE_", python_block("INSTALLED_APPS +="))
 
     def test_hand_written_urls_snippet_still_works(self):
         namespace = {"path": path, "urlpatterns": []}
-        exec(readme_python_block("TokenObtainPairView.as_view()"), namespace)
+        exec(python_block("TokenObtainPairView.as_view()"), namespace)
 
         self.assertEqual(len(namespace["urlpatterns"]), 5)
 
     def test_third_party_snippet_has_placeholders_and_reads_the_secret_from_env(self):
-        # Copying the README must never hand out somebody's real OAuth app or secret.
+        # Copying the docs must never hand out somebody's real OAuth app or secret.
         namespace = {}
         with mock.patch.dict(os.environ, {"SOCIAL_MICROSOFT_CLIENT_SECRET": "from-the-environment"}):
-            exec(readme_python_block("SOCIAL_MICROSOFT_CLIENT_SECRET ="), namespace)
+            exec(python_block("SOCIAL_MICROSOFT_CLIENT_SECRET ="), namespace)
 
         self.assertEqual(namespace["SOCIAL_GOOGLE_CLIENT_ID"], "<your-client-id>.apps.googleusercontent.com")
         self.assertEqual(namespace["SOCIAL_MICROSOFT_CLIENT_ID"], "<your-application-client-id>")
@@ -75,7 +81,7 @@ class ReadmeSnippetTests(SimpleTestCase):
 
     def test_api_docs_settings_snippet_turns_both_pages_on(self):
         namespace = {"INSTALLED_APPS": [], "DEV_DASHBOARD_SETTINGS": {}}
-        exec(readme_python_block('DEV_DASHBOARD_SETTINGS["swagger_url"]'), namespace)
+        exec(python_block('DEV_DASHBOARD_SETTINGS["swagger_url"]'), namespace)
 
         self.assertEqual(namespace["INSTALLED_APPS"], ["drf_yasg"])
         self.assertEqual(
@@ -92,7 +98,7 @@ class ReadmeSnippetTests(SimpleTestCase):
         with warnings.catch_warnings():
             # drf-yasg and its dependencies warn about their own deprecations on import.
             warnings.simplefilter("ignore", DeprecationWarning)
-            exec(readme_python_block("get_schema_view("), urls_ns)
+            exec(python_block("get_schema_view("), urls_ns)
 
         self.assertEqual(
             [(str(p.pattern), p.name) for p in urls_ns["urlpatterns"]],
@@ -101,7 +107,7 @@ class ReadmeSnippetTests(SimpleTestCase):
 
     def test_simple_jwt_snippet_sets_token_lifetimes(self):
         namespace = {}
-        exec(readme_python_block("SIMPLE_JWT = {"), namespace)
+        exec(python_block("SIMPLE_JWT = {"), namespace)
 
         self.assertEqual(namespace["SIMPLE_JWT"]["ACCESS_TOKEN_LIFETIME"], timedelta(minutes=60))
         self.assertEqual(namespace["SIMPLE_JWT"]["REFRESH_TOKEN_LIFETIME"], timedelta(days=1))
@@ -111,7 +117,7 @@ class ReadmeUrlsSnippetTests(TestCase):
     def test_one_line_urls_snippet_serves_the_dashboard_in_a_new_project(self):
         # A urls.py made by `django-admin startproject` imports `admin` and `path` and has the admin.
         namespace = {"admin": admin, "path": path, "urlpatterns": [path("admin/", admin.site.urls)]}
-        exec(readme_python_block('all_urls")'), namespace)
+        exec(python_block('all_urls")'), namespace)
         module = types.ModuleType("readme_urls")
         module.urlpatterns = namespace["urlpatterns"]
 
@@ -125,7 +131,7 @@ class ReadmeUrlsSnippetTests(TestCase):
 class ReadmeImageTests(SimpleTestCase):
     def test_every_screenshot_is_in_the_repo_and_small(self):
         # Images use raw.githubusercontent.com links so they also show on PyPI.
-        text = README.read_text(encoding="utf-8")
+        text = documentation_text()
         prefix = "https://raw.githubusercontent.com/NatLee/django-simple-3rd-party-jwt-dev-dashboard/main/"
         links = re.findall(r"!\[[^\]]*\]\(([^)]+)\)", text) + re.findall(r'(?:src|srcset)="([^"]+)"', text)
         badges = ("https://img.shields.io/", "https://github.com/NatLee/django-simple-3rd-party-jwt-dev-dashboard/actions/")
@@ -134,6 +140,6 @@ class ReadmeImageTests(SimpleTestCase):
         self.assertGreaterEqual(len(images), 4)
         for link in images:
             self.assertTrue(link.startswith(prefix), link)
-            local = README.parent / link[len(prefix):]
+            local = ROOT / link[len(prefix):]
             self.assertTrue(local.is_file(), local)
             self.assertLess(local.stat().st_size, 100_000, local)

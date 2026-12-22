@@ -19,7 +19,7 @@ DEFAULT_DEV_DASHBOARD_SETTINGS = {
 
 class SimpleJwtUrl(NamedTuple):
     view: str  # dotted path of the Simple JWT view that must answer at the setting's path
-    url_name: str  # the name all_urls gives the route (the README's hand-written urls.py uses it too)
+    url_name: str  # the name all_urls gives the route (the hand-written urls.py in docs/settings.md uses it too)
     used_by: str  # what on the page calls it, for the startup checks' messages
 
 
