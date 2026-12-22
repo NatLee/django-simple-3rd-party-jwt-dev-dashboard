@@ -13,7 +13,7 @@ from django_simple_third_party_jwt_dev_dashboard import all_urls, views
 from django_simple_third_party_jwt_dev_dashboard import settings as dashboard_settings
 
 DASHBOARD = "/api/__hidden_dev_dashboard/"
-# The paths the README's API docs section uses (and the defaults when DEV_DASHBOARD_SETTINGS is unset).
+# The paths the API docs section of docs/settings.md uses (and the defaults when DEV_DASHBOARD_SETTINGS is unset).
 DOCS_URLS = {"swagger_url": "api/__hidden_swagger", "redoc_url": "api/__hidden_redoc"}
 DOCS_INSTALLED = importlib.util.find_spec("drf_yasg") is not None
 

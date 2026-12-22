@@ -1,4 +1,4 @@
-"""URL configuration for the test suite, following the README's `urls.py` section."""
+"""URL configuration for the test suite, following "Wiring the URLs by hand" in docs/settings.md."""
 from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path

@@ -35,7 +35,7 @@ class StartupCheckTests(SimpleTestCase):
         return [message.id for message in check_dashboard_setup()]
 
     def test_readme_setup_has_nothing_to_report(self):
-        # tests/urls.py is the README's hand-written urls.py.
+        # tests/urls.py is the hand-written urls.py from docs/settings.md.
         self.assertEqual(self.ids(), [])
 
     def test_django_runs_the_check(self):
